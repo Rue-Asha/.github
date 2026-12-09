@@ -20,6 +20,7 @@ fields:
 views:
   - {name: Board, layout: BOARD_LAYOUT, group_by: Status, filter: null}
   - {name: My desk, layout: BOARD_LAYOUT, group_by: Status, show: [Inbox, Plan review, In review, Blocked]}
+  - {name: Ideas, layout: TABLE_LAYOUT, filter: "is:issue label:idea -status:Done"}
 workflows:
   - {name: Item closed, target: Done}
   - {name: Pull request merged, target: Done}
@@ -30,7 +31,7 @@ ready:
   required_fix: [Repro]
   empty_marker: _No response_
 forms:
-  idea: {name: Idea, required: [Why]}
+  idea: {name: Idea, required: [Why], label: idea}
   fix: {name: Fix, required: [Why, Description, Repro, Acceptance]}
   change: {name: Change, required: [Why, Description, Outcome, Scope, Acceptance]}
 repos:

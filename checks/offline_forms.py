@@ -98,20 +98,36 @@ def forms_project():
         assert got == want, "%s.yml projects is %s, expected %s" % (name, got, want)
 
 
-@scenario("Forms and contract set no labels")
-def no_labels():
-    for name in FORMS:
+@scenario("Idea form sets the idea label")
+def idea_label():
+    got = _load("idea").get("labels")
+    assert got == ["idea"], "idea.yml labels is %s, expected ['idea']" % got
+    want = [load_contract()["forms"]["idea"].get("label")]
+    assert got == want, "idea.yml labels is %s, contract forms.idea.label gives %s" % (got, want)
+
+
+@scenario("Fix and Change forms set no label")
+def fix_change_no_label():
+    for name in ["fix", "change"]:
         assert "labels" not in _load(name), "%s.yml has a labels key" % name
 
-    def walk(x):
+
+@scenario("Contract names only the idea label")
+def contract_only_idea_label():
+    found = []
+
+    def walk(x, path):
         if isinstance(x, dict):
             for k, v in x.items():
-                assert "label" not in str(k).lower(), "contract.yml has label entry %s" % k
-                walk(v)
+                if "label" in str(k).lower():
+                    found.append((path + [str(k)], v))
+                walk(v, path + [str(k)])
         elif isinstance(x, list):
-            for v in x:
-                walk(v)
-    walk(load_contract())
+            for i, v in enumerate(x):
+                walk(v, path + [str(i)])
+    walk(load_contract(), [])
+    assert found == [(["forms", "idea", "label"], "idea")], \
+        "label entries in contract.yml are %s, expected only forms.idea.label: idea" % [(".".join(p), v) for p, v in found]
 
 
 @scenario("Default config disables blank issues")
