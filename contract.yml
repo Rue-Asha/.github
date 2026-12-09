@@ -1,0 +1,47 @@
+owner: Rue-Asha
+project:
+  title: Tickets for RA-Echosystem
+  number: 2
+  public: true
+status:
+  options: [Inbox, Ready, Planning, Plan review, Approved, In development, In review, Changes requested, Blocked, Done]
+  initial: Inbox
+  queue: [Ready, Approved, Changes requested]
+  claim: [Planning, In development]
+  handback: [Plan review, In review, Blocked]
+  terminal: Done
+  next_claim:
+    Ready: {feature: Planning, default: In development}
+    Approved: In development
+    Changes requested: In development
+fields:
+  Track: [feature, tweak, fix, chore]
+  Priority: [High, Medium, Low]
+views:
+  - {name: Board, layout: BOARD_LAYOUT, group_by: Status, filter: null}
+  - {name: My desk, layout: BOARD_LAYOUT, group_by: Status, show: [Inbox, Plan review, In review, Blocked]}
+workflows:
+  - {name: Item closed, target: Done}
+  - {name: Pull request merged, target: Done}
+  - {name: Item added to project, target: Inbox}
+headings: [Why, Description, Outcome, Scope, Acceptance, Repro, Open questions]
+ready:
+  required: [Why, Description, Outcome, Scope, Acceptance]
+  required_fix: [Repro]
+  empty_marker: _No response_
+forms:
+  idea: {name: Idea, required: [Why]}
+  fix: {name: Fix, required: [Why, Description, Repro, Acceptance]}
+  change: {name: Change, required: [Why, Description, Outcome, Scope, Acceptance]}
+repos:
+  in: [Life-Manager, Creative-Archive, Notes-Archive, Rues-Arcade, Rues-Cooking-Hub, Design-System, dap-sync, Homelab-Managment, ci, Rue-Asha.github.io, .github]
+  out: [work-dotfiles, rue-dotfiles, Rue-Asha]
+app: rue-asha-agent
+trusted_author: Rue-Asha
+automation:
+  writes: [Planning, In development, Plan review, In review, Blocked]
+conventions:
+  branch: 'agent/{nr}-{slug}'
+  change: '{nr}-{slug}'
+  pr_body_prefix: 'Closes #{nr}'
+  blocked_comment: ['### Blocked', 'Needs:', 'Tried:']

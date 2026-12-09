@@ -41,7 +41,9 @@ This change builds the ticket system and its contract, not the automation.
 
 **Non-Goals:**
 - Building the automation (poller, runner, agent invocation).
-- Integrating Life-Manager; its `it-projects` feature is not part of the system.
+- Integrating Life-Manager; its `it-projects` feature is not part of the system. Removing it or
+  leaving it dormant is a separate change in Life-Manager (decided 2026-12-09).
+- The blog project page "Ticket system": separate from this change (decided 2026-12-09).
 
 ## Decisions
 
@@ -215,7 +217,8 @@ applies), not from a marker.
 ### D7 — The agent acts as a GitHub App, Project writes go through Rue's token
 
 The agent gets its own identity without a second GitHub account: a GitHub App registered under
-Rue-Asha (e.g. `rue-asha-agent`) and installed on the repos in the system. Branches, commits,
+Rue-Asha (e.g. `rue-asha-agent`) and installed on all of Rue-Asha's repositories (Rue, during the
+build on 2026-12-09: "falls in Zukunft mehr dazu kommen"). Branches, commits,
 PRs and issue comments come from `rue-asha-agent[bot]`. GitHub Apps cannot reach user-owned
 Projects, so Status changes go through Rue's classic PAT (`project` scope).
 
@@ -227,6 +230,10 @@ Projects, so Status changes go through Rue's classic PAT (`project` scope).
   history show Rue as the actor. The contract limits the automation to claim and hand-back
   states (`Planning`, `In development`, `Plan review`, `In review`, `Blocked`), so this is
   bookkeeping, not a trust gap.
+- **Trade-off (install on all repositories, decided in build 2026-12-09):** the bot can write to
+  repos outside the system too (the out repos `work-dotfiles`, `rue-dotfiles`, `Rue-Asha`), and a new
+  repo is reachable without any install step. Scope is enforced by the contract (`repos.in` in
+  `contract.yml`) and the orchestrator in `ticket-automation`, not by the installation.
 - **Alternatives:**
   - *Machine account (separate GitHub user):* one identity for everything including the Project,
     but a second account to run. Fallback if the App route fails.
@@ -247,7 +254,8 @@ Projects, so Status changes go through Rue's classic PAT (`project` scope).
 No repo has its own issue templates today, so the defaults from `.github` reach every repo,
 including the ones that are out. An out repo gets its own `.github/ISSUE_TEMPLATE/config.yml`,
 which switches the defaults off for that repo (all-or-nothing). The GitHub App (D7) is installed
-only on the repos that are in.
+on all repositories (decided in build 2026-12-09); which repos it may work in is set by this table
+(`repos.in`), enforced by the orchestrator.
 
 ### D9 — Public board, read-only for everyone but Rue
 
@@ -317,15 +325,199 @@ over what is still wanted by hand, as Ideas in `Inbox`.
   workspace documentation contract says. A script for a handful of stale todos would cost more
   than typing them, and it would publish public issues in bulk.
 
+## Risks / Trade-offs
+
+Collected from the decisions above; nothing new.
+
+- [Risk] An infra ticket is merged but never applied (D4) → the deploy job is the reminder.
+- [Risk] The six-month interaction limit lapses unnoticed (D9) → layer 3 holds anyway; the renewal
+  command is in `README.md`, and `bin/check-live` goes red once it has expired.
+- [Trade-off] Two credentials, App key and classic PAT (D7); the Project history shows Rue as actor.
+- [Trade-off] With the interaction limit on, nobody outside can file a bug report (D9).
+- [Trade-off] Forms cannot pre-fill `Track` (D6); it is required only from Ready.
+- [Risk] Renaming a Status option breaks the automation (D1) → `bin/proof` pins the names.
+
+## Harness and live steps
+
+Adopted into flow on 2026-12-09; this design is the scope, explore and Gate 0 are skipped.
+
+**Harness.** The repo has no `AGENTS.md`, no `proof` and no GitHub remote. Unit 1 creates them:
+
+| Command | Does | Needs |
+|---|---|---|
+| `bin/proof` | offline checks: `openspec validate --all --strict`, `contract.yml` shape, forms, docs, links | python3 + PyYAML, `openspec` |
+| `bin/check-live` | read-only GraphQL/REST read-back of the live GitHub state against `contract.yml` | `gh` logged in as Rue-Asha with `project` + `repo` scope |
+| `bin/check-live --post-merge` | adds the checks that can only pass after Ship (pointers, opt-out, forms live) | same |
+
+`proof` = `bin/proof`; `proof-full` = `bin/proof && bin/check-live` (declared by unit 3, when the
+first live check exists); no `run`; `ship: merge`; `release: none`. Both print `ok - <name>` for every
+passed check and `FAIL - <name>: <why>` otherwise, and exit non-zero on any failure. A failing live
+check prints the exact command (or UI step) that would fix it, which makes `bin/check-live` the dry run
+for every live step.
+
+**Proof types in the specs.** `unit` = an offline check in `bin/proof` named `Scenario: <title>`.
+`e2e` = a read-only live check in `bin/check-live` named `Scenario: <title>`. `manual (…)` = the reason
+is given inline; `manual (post-merge: …)` scenarios have a scripted check in `bin/check-live
+--post-merge` that the post-merge checklist runs.
+
+**CI.** The config rule adds "Establish CI" only for a repo with a GitHub remote. This repo gets its
+remote at Ship, so this change plans no CI group; CI and the `main` ruleset (⚠) are a follow-up chore (decided at Gate 1)
+in this repo once the remote exists. Until then `proof` evidence is local only.
+
+**Ship.** `AGENTS.md` declares `ship: merge` for the repo and keeps it, but the `live` flag caps this
+change at `pr`: the shipper pushes and opens the PR, Rue merges. The remote `Rue-Asha/.github` (public, required by the default-templates mechanism) is created
+at Ship, step R0 of the README's Ship runbook, not in a unit.
+
+**Live steps: in build vs. runbook.**
+
+| Step | When | How |
+|---|---|---|
+| Register the App, install it on all repositories | build, unit 2 | ⚠, UI, Rue's go |
+| Throwaway spike Project (created, probed, deleted) | build, unit 2 | ⚠, `gh project`, Rue's go |
+| Interaction limit "collaborators only" | build, unit 2 | ⚠, `gh api -X PUT /user/interaction-limits`, Rue's go |
+| Spike issue + draft PR in `Rue-Asha/ci` | build, unit 2 | ⚠ irreversible (the closed PR stays visible), Rue's go |
+| Create Project `Tickets for RA-Echosystem`, fields, views | build, unit 3 | ⚠, `gh project` / GraphQL, dry run = `bin/check-live` red list |
+| Built-in workflow targets | build, unit 3 | ⚠, UI only (no API), read-back of `enabled` |
+| Project visibility public | build, unit 3 | ⚠ irreversible (publishes the board), `gh project edit` |
+| Create the public remote, push `main` | Ship, runbook R0 | ⚠ irreversible (publishes the repo) |
+| Opt-out `config.yml` in the three out repos | Ship before merge, runbook R1 | ⚠, `gh api -X PUT …/contents/…` |
+| `## Tickets` pointer in every other in-scope repo | post-merge, runbook R2 | one flow chore per repo, shipped per that repo's policy |
+| File one Idea to see it land in `Inbox` | post-merge, runbook R3 | ⚠ public issue, closed as not planned |
+| `bin/check-live --post-merge` | post-merge, runbook R4 | read-only |
+
+In-build ⚠ steps stop the builder until Rue says go. Runbook steps are not tasks, so they cannot block
+archive; they are the post-merge checklist in `verification.md`.
+
+**Other repos.** flow-unit and flow-status cover one repo, so no unit edits another repo. The R2
+pointers run after merge as one `/flow --chore` per repo: own branch `flow/tickets-pointer`, worktree
+from `origin/main` after `git fetch`, shipped per that repo's `## Harness` → `ship:` (read on
+`origin/main`, 2026-12-09):
+
+| Repo | Instruction file on origin/main | ship | Local checkout |
+|---|---|---|---|
+| Life-Manager | `AGENTS.md` | merge (release: tag; a docs chore cuts no release) | yes |
+| Creative-Archive | `AGENTS.md` | merge (release: tag, no release) | yes |
+| Notes-Archive | `AGENTS.md` | ask | yes |
+| Rues-Arcade | `AGENTS.md` | merge (release: tag, no release) | yes |
+| Rues-Cooking-Hub | `AGENTS.md` | merge (release: tag, no release) | yes |
+| Homelab-Managment | `AGENTS.md` | pr | yes |
+| Design-System | none (local branch `flow/ecosystem-ui-revamp` adds `AGENTS.md`); R2 skips it until that branch is merged | none declared → ask | yes |
+| dap-sync | `CLAUDE.md` (local untracked `AGENTS.md`) | push | yes (`~/Repos/Other-Projects/dap-sync`) |
+| ci | none | none declared → ask | yes |
+| Rue-Asha.github.io | none | none declared → ask | yes (`~/Repos/Other-Projects/Rue-Asha.github.io`) |
+| work-dotfiles, rue-dotfiles, Rue-Asha (out) | n/a, R1 writes `config.yml` via the contents API | n/a (direct commit) | no |
+
+## Contracts
+
+Shared by units 1, 3, 4 and 5; unit 1 creates the files, later units only fill or extend them.
+
+**`contract.yml`** (repo root), the machine-readable mirror of the specs:
+
+```yaml
+owner: Rue-Asha
+project:
+  title: Tickets for RA-Echosystem
+  number: null            # unit 3 sets it after creating the Project
+  public: true
+status:
+  options: [Inbox, Ready, Planning, Plan review, Approved, In development, In review, Changes requested, Blocked, Done]
+  initial: Inbox
+  queue: [Ready, Approved, Changes requested]
+  claim: [Planning, In development]
+  handback: [Plan review, In review, Blocked]
+  terminal: Done
+  next_claim:
+    Ready: {feature: Planning, default: In development}
+    Approved: In development
+    Changes requested: In development
+fields:
+  Track: [feature, tweak, fix, chore]
+  Priority: [High, Medium, Low]
+views:
+  - {name: Board, layout: BOARD_LAYOUT, group_by: Status, filter: null}
+  - {name: My desk, layout: BOARD_LAYOUT, group_by: Status, show: [Inbox, Plan review, In review, Blocked]}
+workflows:
+  - {name: Item closed, target: Done}
+  - {name: Pull request merged, target: Done}
+  - {name: Item added to project, target: Inbox}
+headings: [Why, Description, Outcome, Scope, Acceptance, Repro, Open questions]
+ready:
+  required: [Why, Description, Outcome, Scope, Acceptance]
+  required_fix: [Repro]
+  empty_marker: _No response_
+forms:
+  idea: {name: Idea, required: [Why]}
+  fix: {name: Fix, required: [Why, Description, Repro, Acceptance]}
+  change: {name: Change, required: [Why, Description, Outcome, Scope, Acceptance]}
+repos:
+  in: [Life-Manager, Creative-Archive, Notes-Archive, Rues-Arcade, Rues-Cooking-Hub, Design-System, dap-sync, Homelab-Managment, ci, Rue-Asha.github.io, .github]
+  out: [work-dotfiles, rue-dotfiles, Rue-Asha]
+app: rue-asha-agent
+trusted_author: Rue-Asha
+automation:
+  writes: [Planning, In development, Plan review, In review, Blocked]
+conventions:
+  branch: 'agent/{nr}-{slug}'
+  change: '{nr}-{slug}'
+  pr_body_prefix: 'Closes #{nr}'
+  blocked_comment: ['### Blocked', 'Needs:', 'Tried:']
+```
+
+**Check modules.** `bin/proof` runs every `checks/offline_*.py`; `bin/check-live` runs every
+`checks/live_*.py`, and with `--post-merge` also every `checks/postmerge_*.py`. `checks/lib.py` holds
+`scenario(name)` (registers a check, printed as `Scenario: <name>`), `check(name)` (non-scenario checks
+such as `openspec validate`), `load_contract()`, `gh_graphql(query, **vars)` / `gh_rest(path)` (subprocess
+to `gh`, read-only) and the runner. A check raises `AssertionError(<why>)`; a live check's message ends
+with the fixing command. Each unit adds its own module, so units in one wave never edit the same file.
+
+| Module | Unit |
+|---|---|
+| `checks/lib.py`, `checks/offline_contract.py` | 1 |
+| `checks/live_board.py` | 3 |
+| `checks/offline_forms.py` (forms and the default `config.yml`) | 4 |
+| `checks/offline_docs.py`, `checks/postmerge_rollout.py` | 5 |
+
 ## Open Questions
 
-- Life-Manager `it-projects` (and the project link on todos): remove later or leave dormant?
-  Either way a separate change in Life-Manager.
-- Blog project page "Ticket system": part of this change or separate?
+None open. Resolved 2026-12-09: Life-Manager `it-projects` and the blog project page are both
+separate from this change (see Non-Goals).
 
 ### To verify before or during the build
 
+Unit 2 runs these as spikes in wave 1. The orchestrator records each result with its date here.
+
 - A GitHub App cannot read/write a user-owned Project (D7; if it can, the classic PAT drops out).
+  → Cannot: D7 and `agent-conventions` stand. Can read but not write: D7 stands, note it. Can write:
+  the PAT drops out; D7, the `agent-conventions` requirement "The automation writes only claim and
+  hand-back states" (credential sentence) and `ticket-automation` D5 are rewritten before unit 3.
+  - **Result 2026-12-09: cannot (not even read).** Spike Project #1 (private) created as Rue. App installation
+    token: `user.projectV2(number:1)` → 200, `NOT_FOUND` "Could not resolve to a ProjectV2 with the number 1.";
+    `updateProjectV2` with the id from Rue's token → 200, `FORBIDDEN` "Resource not accessible by integration".
+    Project deleted. D7 and `agent-conventions` stand; Status writes stay on Rue's classic PAT.
 - The App's bot can comment and open PRs while the interaction limit is "collaborators only" (D9).
+  → Can: D9 stands. Cannot: unit 2 stops and Rue picks between lifting the limit (layer 3 carries the
+  safety, `ticket-board` loses the interaction-limit requirement) and the D7 fallback (a machine account
+  added as collaborator, which changes D7).
+  - **Result 2026-12-09: can.** Limit active (`COLLABORATORS_ONLY`, origin `USER`). App installation token on
+    `Rue-Asha/ci`: comment on issue #6 → 201, `POST git/refs` `agent/0-spike-interaction-limit` → 201, `PUT
+    contents/spike.txt` → 201, draft PR #7 → 201. Cleaned up: PR #7 closed (stays visible), branch deleted,
+    issue #6 deleted. D9 stands.
+- App installation (task 2.1, a live step).
+  - **Result 2026-12-09:** installation 190959646 on Rue-Asha, `repository_selection: all` (Rue's choice, see
+    D7), 13 repos incl. all 10 of `repos.in`; outside the system: Rue-Asha, rue-dotfiles, work-dotfiles.
+    Permissions contents/issues/pull_requests write, metadata read, no others, no events.
 - An issue form's `projects:` key adds the issue only when the filer has write access (D9).
+  → Confirmed (docs, or a live test if Rue has a non-collaborator account): D9 layer 3 stands.
+  Contradicted: foreign issues could land in `Inbox`; layer 3 still holds because only Rue sets `Ready`,
+  and the README's Protection section says so. No structural change.
+  - **Result 2026-12-09: confirmed (docs).** `syntax-for-issue-forms.md`, `projects` row: "The person
+    opening the issue must have write permissions for the specified projects. If you don't expect people
+    using this template to have write access, consider enabling your project's auto-add workflow."
+    (https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms).
+    No live test (no non-collaborator account named). D9 layer 3 stands.
+- Interaction limit, D9 layer 2 (task 2.3, not a question but a live step).
+  - **Result 2026-12-09: set.** Before: `GET /user/interaction-limits` → `{}` (none). `PUT … limit=collaborators_only
+    expiry=six_months` → 200, `expires_at 2027-06-09T14:00:24Z`. Read-back on `Rue-Asha/ci`: `COLLABORATORS_ONLY`,
+    origin `USER`. Needs the `user` scope on Rue's token (`read:user` for the GET); renewal is due before 2027-06-09.
 - GitHub Mobile can start a `workflow_dispatch` run (D3; automation concern, noted for later).
+  → Not a spike here: it needs the run workflow, which `ticket-automation` builds; moved there.
