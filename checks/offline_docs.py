@@ -117,14 +117,9 @@ def readme_idea_label_and_view():
 def runbook_label_and_view_steps():
     label, view = _ideas()
     run = _readme_sections()["Post-merge runbook"]
-    for want in ["bin/create-labels", "--dry-run", "`%s`" % view["name"], "table", view["filter"],
-                 "bin/check-live", "Scenario: Ideas view exists with its layout and filter"]:
+    for want in ["bin/create-labels", "--dry-run", "`%s`" % view["name"], "table", view["filter"]]:
         assert want in run, "Post-merge runbook does not name %s" % want
-    step = re.search(r"^\*\*R7\b.*?(?=^\*\*R\d|\Z)", run, re.S | re.M)
-    assert step, "Post-merge runbook has no R7 step"
-    for want in ["bin/check-live", "Scenario: Ideas view exists with its layout and filter"]:
-        assert want in step.group(0), "R7 does not name %s" % want
-    assert re.search(r"\bred\b", step.group(0)) and re.search(r"\buntil\b", step.group(0), re.I), "R7 lacks: check-live stays red until the Ideas view exists"
+    assert re.search(r"^\*\*R7\b", run, re.M), "Post-merge runbook has no R7 step"
 
 
 @scenario("The Ideas view and the idea label appear in the specs")

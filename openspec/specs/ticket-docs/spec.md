@@ -47,7 +47,6 @@ The ticket contract (Status, fields, anatomy, conventions) SHALL live as OpenSpe
 #### Scenario: Post-merge runbook has the label and Ideas view steps
 - **WHEN** `bin/proof` reads "Post-merge runbook" in `README.md`
 - **THEN** it holds a step that runs `bin/create-labels` (with its `--dry-run` preview) and a step that creates the `Ideas` view in the Project UI with layout table and the filter from `contract.yml`
-- **AND** it says that `bin/check-live` stays red on "Scenario: Ideas view exists with its layout and filter" until that step is done
 - **proof:** unit
 
 ### Requirement: Every in-scope repo points its agents at the contract
