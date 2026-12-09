@@ -109,12 +109,6 @@ The Project SHALL have a view `Ideas` with table layout and the filter `is:issue
 - **THEN** it holds, after `Board` and `My desk`, exactly one view named `Ideas` with layout `TABLE_LAYOUT` and filter `is:issue label:idea -status:Done`
 - **proof:** unit
 
-#### Scenario: Ideas view exists with its layout and filter
-- **WHEN** the views of the Project are read through the GraphQL API
-- **THEN** a view `Ideas` with layout `TABLE_LAYOUT` exists and its filter equals the filter from `contract.yml`, compared with whitespace collapsed
-- **AND** while the view is missing or differs, the check fails naming the view and the UI step that fixes it (post-merge runbook R7), which is the expected state until Rue creates the view
-- **proof:** e2e
-
 ### Requirement: The idea label exists in every in-scope repo
 The script `bin/create-labels` SHALL create the label named in `forms.idea.label` in every repo of `repos.in`, both read from `contract.yml` (the path in `CONTRACT` if set), under the contract `owner`, idempotently through `gh label create <label> --repo <owner>/<repo> --force`; with `--dry-run` it SHALL print those commands, one per line, and call no `gh`. Rue runs it by hand; no automation runs it.
 

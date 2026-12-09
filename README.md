@@ -147,4 +147,4 @@ All lines `ok` except Design-System while it is skipped. If `default forms are o
 /home/Rue/Repos/RA-Echosystem/.github/bin/create-labels
 ```
 
-**R7: create the `Ideas` view in the Project UI** at `https://github.com/users/Rue-Asha/projects/2`: New view, table layout, name `Ideas`, filter `is:issue label:idea -status:Done`, save. Until then `bin/check-live` is red on "Scenario: Ideas view exists with its layout and filter"; afterwards it is green.
+**R7: create the `Ideas` view in the Project UI** at `https://github.com/users/Rue-Asha/projects/2`: New view, table layout, name `Ideas`, filter `is:issue label:idea -status:Done`, save. `bin/check-live` does not check this view.

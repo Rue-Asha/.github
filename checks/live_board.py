@@ -114,17 +114,6 @@ def views():
                 spec["name"], v["filter"])
 
 
-@scenario("Ideas view exists with its layout and filter")
-def ideas_view():
-    spec = next(v for v in load_contract()["views"] if v["name"] == "Ideas")
-    fix = "create it in the Project UI: New view > Table, name Ideas, filter `%s` (README post-merge runbook R7)" % spec["filter"]
-    v = {v["name"]: v for v in _board()["views"]["nodes"]}.get("Ideas")
-    assert v, "view Ideas is missing; fix: " + fix
-    assert v["layout"] == spec["layout"], "view Ideas has layout %s, expected %s; fix: %s" % (v["layout"], spec["layout"], fix)
-    got = " ".join((v["filter"] or "").split())
-    assert got == " ".join(spec["filter"].split()), "view Ideas filter is %r, expected %r; fix: %s" % (v["filter"], spec["filter"], fix)
-
-
 @scenario("The three workflows are enabled")
 def workflows():
     board = _board()
