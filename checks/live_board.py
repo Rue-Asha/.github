@@ -95,6 +95,8 @@ def views():
     board = _board()
     by_name = {v["name"]: v for v in board["views"]["nodes"]}
     for spec in load_contract()["views"]:
+        if spec["name"] not in ("Board", "My desk"):
+            continue
         v = by_name.get(spec["name"])
         assert v, "view %s is missing; fix: createProjectV2View / rename the default view (task 3.4)" % spec["name"]
         assert v["layout"] == spec["layout"], "view %s has layout %s, expected %s; fix: set it in the UI view menu" % (
@@ -110,6 +112,17 @@ def views():
         else:
             assert not v["filter"], "view %s has filter %r, expected none; fix: clear the filter in the view" % (
                 spec["name"], v["filter"])
+
+
+@scenario("Ideas view exists with its layout and filter")
+def ideas_view():
+    spec = next(v for v in load_contract()["views"] if v["name"] == "Ideas")
+    fix = "create it in the Project UI: New view > Table, name Ideas, filter `%s` (README post-merge runbook R7)" % spec["filter"]
+    v = {v["name"]: v for v in _board()["views"]["nodes"]}.get("Ideas")
+    assert v, "view Ideas is missing; fix: " + fix
+    assert v["layout"] == spec["layout"], "view Ideas has layout %s, expected %s; fix: %s" % (v["layout"], spec["layout"], fix)
+    got = " ".join((v["filter"] or "").split())
+    assert got == " ".join(spec["filter"].split()), "view Ideas filter is %r, expected %r; fix: %s" % (v["filter"], spec["filter"], fix)
 
 
 @scenario("The three workflows are enabled")

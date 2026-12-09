@@ -1,6 +1,7 @@
 name: Idea
 description: Capture an idea quickly; only Why is required.
 projects: ["Rue-Asha/2"]
+labels: [idea]
 body:
   - type: textarea
     id: why

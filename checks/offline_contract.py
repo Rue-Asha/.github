@@ -71,6 +71,16 @@ def repo_lists():
     assert not set(r["in"]) & set(r["out"]), "repo in both lists: %s" % (set(r["in"]) & set(r["out"]))
 
 
+@scenario("Ideas view is pinned in the contract")
+def ideas_view():
+    views = load_contract()["views"]
+    want = {"name": "Ideas", "layout": "TABLE_LAYOUT", "filter": "is:issue label:idea -status:Done"}
+    assert len(views) == 3 and views[2] == want, "views[2] is %s of %d views, expected %s" % (
+        views[2] if len(views) > 2 else None, len(views), want)
+    assert [v["name"] for v in views[:2]] == ["Board", "My desk"], "views[:2] are %s, expected Board, My desk" % [v["name"] for v in views[:2]]
+    assert [v["name"] for v in views].count("Ideas") == 1, "Ideas appears more than once in views"
+
+
 @scenario("Automation write set is pinned in the contract")
 def automation_writes():
     w = load_contract()["automation"]["writes"]

@@ -22,13 +22,13 @@ Every ticket body SHALL use the same seven English `###` headings, in this order
 - **proof:** unit
 
 ### Requirement: Three issue forms that differ only in what is required
-The repo SHALL provide exactly three default issue forms, `Idea`, `Fix` and `Change`, each with all seven headings as `textarea` fields and no other input field, differing only in which fields are required at creation.
+The repo SHALL provide exactly three default issue forms, `Idea`, `Fix` and `Change`, each with all seven headings as `textarea` fields and no other input field, differing only in which fields are required at creation and in that `Idea` sets the label `idea` (`labels: [idea]`, the value of `forms.idea.label` in `contract.yml`) while `Fix` and `Change` set no label.
 
-| Form | File | For | Required at creation |
-|---|---|---|---|
-| Idea | `idea.yml` | capture quickly | title, `Why` |
-| Fix | `fix.yml` | something is broken | `Why`, `Description`, `Repro`, `Acceptance` |
-| Change | `change.yml` | feature / tweak / chore | `Why`, `Description`, `Outcome`, `Scope`, `Acceptance` |
+| Form | File | For | Required at creation | Label |
+|---|---|---|---|---|
+| Idea | `idea.yml` | capture quickly | title, `Why` | `idea` |
+| Fix | `fix.yml` | something is broken | `Why`, `Description`, `Repro`, `Acceptance` | none |
+| Change | `change.yml` | feature / tweak / chore | `Why`, `Description`, `Outcome`, `Scope`, `Acceptance` | none |
 
 #### Scenario: Idea form requires only Why
 - **WHEN** `bin/proof` reads `idea.yml`
@@ -54,6 +54,26 @@ The repo SHALL provide exactly three default issue forms, `Idea`, `Fix` and `Cha
 - **WHEN** a form is filed with an optional or required field left untouched
 - **THEN** the field carries no prefilled `value` (hints such as `In:` / `Out:` and `- [ ]` are `placeholder`s, which are not submitted), so GitHub's required check applies and an untouched optional section renders `_No response_`
 - **proof:** unit
+
+#### Scenario: Idea form sets the idea label
+- **WHEN** `bin/proof` reads the `labels` key of `idea.yml`
+- **THEN** it is exactly `[idea]`, and equals `[forms.idea.label]` from `contract.yml`
+- **proof:** unit
+
+#### Scenario: Fix and Change forms set no label
+- **WHEN** `bin/proof` reads `fix.yml` and `change.yml`
+- **THEN** neither has a `labels` key
+- **proof:** unit
+
+#### Scenario: An Idea filed where the label is missing is still filed
+- **WHEN** Rue files an `Idea` in an in-scope repo that does not have the label `idea` yet
+- **THEN** GitHub files the issue without the label and adds it to the board, and running `bin/create-labels` (post-merge runbook R6) is what makes the label exist in every repo
+- **proof:** manual (GitHub's handling of an unknown form label needs a live repo without the label; nothing in this change files an issue)
+
+#### Scenario: A filed Idea shows in the Ideas view
+- **WHEN** Rue files an `Idea` through the form after the label exists (R6) and the `Ideas` view exists (R7)
+- **THEN** the issue carries the label `idea` and appears in the `Ideas` view with `Status` `Inbox`
+- **proof:** manual (post-merge: needs the label and the view created by hand on GitHub and a filed issue; Rue checks it with the next Idea he files after R6 and R7)
 
 ### Requirement: Blank issues are switched off by default
 The repo SHALL provide a default `.github/ISSUE_TEMPLATE/config.yml` with `blank_issues_enabled: false`, so that in every repo that inherits the defaults a new issue goes through one of the three forms and gets the heading set and the Project link.

@@ -95,3 +95,47 @@ def agents_pointer():
     links = LINK.findall(secs["Tickets"])
     for want in ["openspec/specs/", "README.md"]:
         assert any(l.split("#")[0].lstrip("./") == want for l in links), "`## Tickets` does not link %s" % want
+
+
+def _ideas():
+    c = load_contract()
+    view = next(v for v in c["views"] if v["name"] == "Ideas")
+    return c["forms"]["idea"]["label"], view
+
+
+@scenario("README names the idea label and the Ideas view")
+def readme_idea_label_and_view():
+    label, view = _ideas()
+    secs = _readme_sections()
+    assert "`%s`" % label in secs["Filing a ticket"], "Filing a ticket does not name the label `%s`" % label
+    board = secs["How the board works"]
+    assert "`%s`" % view["name"] in board, "How the board works does not name the view `%s`" % view["name"]
+    assert view["filter"] in board, "How the board works does not name the Ideas filter %s" % view["filter"]
+
+
+@scenario("Post-merge runbook has the label and Ideas view steps")
+def runbook_label_and_view_steps():
+    label, view = _ideas()
+    run = _readme_sections()["Post-merge runbook"]
+    for want in ["bin/create-labels", "--dry-run", "`%s`" % view["name"], "table", view["filter"],
+                 "bin/check-live", "Scenario: Ideas view exists with its layout and filter"]:
+        assert want in run, "Post-merge runbook does not name %s" % want
+    step = re.search(r"^\*\*R7\b.*?(?=^\*\*R\d|\Z)", run, re.S | re.M)
+    assert step, "Post-merge runbook has no R7 step"
+    for want in ["bin/check-live", "Scenario: Ideas view exists with its layout and filter"]:
+        assert want in step.group(0), "R7 does not name %s" % want
+    assert re.search(r"\bred\b", step.group(0)) and re.search(r"\buntil\b", step.group(0), re.I), "R7 lacks: check-live stays red until the Ideas view exists"
+
+
+@scenario("The Ideas view and the idea label appear in the specs")
+def ideas_in_specs():
+    label, view = _ideas()
+
+    def texts(cap):
+        paths = [os.path.join(ROOT, "openspec", "specs", cap, "spec.md")]
+        paths += glob.glob(os.path.join(ROOT, "openspec", "changes", "*", "specs", cap, "spec.md"))
+        return [_read(p) for p in paths if os.path.isfile(p)]
+
+    assert any(view["name"] in t and view["layout"] in t and view["filter"] in t for t in texts("ticket-board")), \
+        "no ticket-board spec names Ideas, %s and the filter %s" % (view["layout"], view["filter"])
+    assert any("`%s`" % label in t for t in texts("ticket-anatomy")), "no ticket-anatomy spec names `%s`" % label
