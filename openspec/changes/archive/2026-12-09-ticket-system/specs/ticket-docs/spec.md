@@ -1,0 +1,45 @@
+## ADDED Requirements
+
+### Requirement: The contract lives in the specs of this repo
+The ticket contract (Status, fields, anatomy, conventions) SHALL live as OpenSpec specs in `openspec/specs/` of `Rue-Asha/.github`, canonical after this change is archived, and SHALL pass strict validation.
+
+#### Scenario: Specs validate strictly
+- **WHEN** `bin/proof` runs `openspec validate --all --strict`
+- **THEN** it exits 0
+- **proof:** unit
+
+### Requirement: contract.yml mirrors the specs for machines
+`contract.yml` at the repo root SHALL be the machine-readable mirror of the specs that `bin/proof`, `bin/check-live` and the automation read; every value it holds SHALL appear in the specs, and a change to one SHALL change the other in the same commit.
+
+#### Scenario: Every Status option in contract.yml appears in the lifecycle spec
+- **WHEN** `bin/proof` compares `status.options` of `contract.yml` with the `ticket-lifecycle` spec (under `openspec/specs/`, or under the open change before archive)
+- **THEN** every option appears in the spec as a backticked name, and the spec names no Status option that `contract.yml` lacks
+- **proof:** unit
+
+### Requirement: README explains filing, the board and the runbooks
+`README.md` SHALL explain how to file a ticket (the three forms, Ideas maturing in place, drafts converted before Ready), how the board works (Status table, views, `Track` and `Priority`), the Definition of Ready, the protection layers with the exact interaction-limit renewal command, and the Ship and post-merge runbooks with exact commands and no placeholders.
+
+#### Scenario: README has every section
+- **WHEN** `bin/proof` reads the `##` headings of `README.md`
+- **THEN** it finds "Filing a ticket", "How the board works", "Definition of Ready", "Protection", "Ship runbook" and "Post-merge runbook"
+- **AND** the runbook sections contain no `<…>` placeholder
+- **proof:** unit
+
+#### Scenario: Relative links in the docs resolve
+- **WHEN** `bin/proof` follows every relative Markdown link in `README.md` and `AGENTS.md`
+- **THEN** each target exists, where a link into `openspec/specs/` (the directory, or `<cap>/spec.md` in it) also passes while an open change under `openspec/changes/` still carries the matching `specs/` files that archive will move there
+- **AND** an absolute link to `https://github.com/Rue-Asha/.github` is not followed (it exists only after Ship)
+- **proof:** unit
+
+### Requirement: Every in-scope repo points its agents at the contract
+Every repo in `repos.in` SHALL have a `## Tickets` section that links the contract specs in `Rue-Asha/.github`, in its agent instruction file: `AGENTS.md` if the default branch has one, else `CLAUDE.md` if it has one, else a new `AGENTS.md`.
+
+#### Scenario: This repo's AGENTS.md has the pointer
+- **WHEN** `bin/proof` reads `AGENTS.md` of this repo
+- **THEN** it has a `## Tickets` section that links `openspec/specs/` and `README.md`
+- **proof:** unit
+
+#### Scenario: Every other in-scope repo has the pointer
+- **WHEN** the instruction file on the default branch of each repo in `repos.in` other than `.github` is read through the API
+- **THEN** it has a `## Tickets` section linking `https://github.com/Rue-Asha/.github`
+- **proof:** manual (post-merge: the links point at `main` of `Rue-Asha/.github`, which exists only after Ship, and each repo ships per its own policy; `bin/check-live --post-merge` runs the check "Scenario: Every other in-scope repo has the pointer")

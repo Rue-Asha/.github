@@ -1,0 +1,44 @@
+name: Fix
+description: Something is broken.
+projects: ["Rue-Asha/2"]
+body:
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      placeholder: |
+        In: 
+        Out: 
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance
+      placeholder: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Repro
+    validations:
+      required: true
+  - type: textarea
+    id: open-questions
+    attributes:
+      label: Open questions

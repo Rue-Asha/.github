@@ -1,0 +1,11 @@
+track: feature
+live: true
+triage: 'feature · live — central ticket system (GitHub Issues + one user Project across Rue-Asha repos), contract for a later automation. Appetite: two build sessions (5 units, 3 waves) plus about one hour of post-merge runbook.'
+base: main
+adopted: 2026-12-09
+gate1: 2026-12-09 (adopted)
+gate2: 2026-12-09
+learnings:
+  - 'Planner reading other repos ship policies: local instruction files differed from origin (Design-System AGENTS.md only on a flow branch, dap-sync untracked AGENTS.md vs origin CLAUDE.md); read them from origin/main via gh api contents.'
+  - 'Planner on GitHub live steps: name the exact gh OAuth scope per endpoint (interaction-limits needs user, the GET read:user) and have Rue run gh auth refresh before the wave; the 2.3 spike was refused with 403 on scope.'
+  - 'Live build on a GitHub account Rue also edits by hand: live state drifted mid-wave (board renamed in the UI, interaction limit removed); run check-live at every wave merge and before Gate 2, and ask Rue before reverting drift.'
