@@ -5,7 +5,7 @@ import yaml
 from lib import ROOT, load_contract, scenario
 
 DIR = os.path.join(ROOT, ".github", "ISSUE_TEMPLATE")
-HEADINGS = ["Why", "Description", "Outcome", "Scope", "Acceptance", "Repro", "Open questions"]
+HEADINGS = ["Why", "Description", "Outcome", "Scope", "Acceptance", "Steps to reproduce", "Open questions"]
 FORMS = ["idea", "fix", "change"]
 
 
@@ -38,10 +38,10 @@ def idea_required():
     assert _required("idea") == ["Why"], "idea.yml requires %s" % _required("idea")
 
 
-@scenario("Fix form requires Why, Description, Repro and Acceptance")
+@scenario("Fix form requires Why, Description, Steps to reproduce and Acceptance")
 def fix_required():
     got = _required("fix")
-    assert sorted(got) == sorted(["Why", "Description", "Repro", "Acceptance"]), "fix.yml requires %s" % got
+    assert sorted(got) == sorted(["Why", "Description", "Steps to reproduce", "Acceptance"]), "fix.yml requires %s" % got
 
 
 @scenario("Change form requires Why, Description, Outcome, Scope and Acceptance")

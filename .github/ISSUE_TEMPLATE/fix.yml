@@ -35,7 +35,8 @@ body:
   - type: textarea
     id: repro
     attributes:
-      label: Repro
+      label: Steps to reproduce
+      description: Steps that make the problem visible, then expected vs. actual.
     validations:
       required: true
   - type: textarea

@@ -25,14 +25,14 @@ workflows:
   - {name: Item closed, target: Done}
   - {name: Pull request merged, target: Done}
   - {name: Item added to project, target: Inbox}
-headings: [Why, Description, Outcome, Scope, Acceptance, Repro, Open questions]
+headings: [Why, Description, Outcome, Scope, Acceptance, Steps to reproduce, Open questions]
 ready:
   required: [Why, Description, Outcome, Scope, Acceptance]
-  required_fix: [Repro]
+  required_fix: [Steps to reproduce]
   empty_marker: _No response_
 forms:
   idea: {name: Idea, required: [Why], label: idea}
-  fix: {name: Fix, required: [Why, Description, Repro, Acceptance]}
+  fix: {name: Fix, required: [Why, Description, Steps to reproduce, Acceptance]}
   change: {name: Change, required: [Why, Description, Outcome, Scope, Acceptance]}
 repos:
   in: [Life-Manager, Creative-Archive, Notes-Archive, Rues-Arcade, Rues-Cooking-Hub, Design-System, dap-sync, Homelab-Managment, ci, Rue-Asha.github.io, .github]
