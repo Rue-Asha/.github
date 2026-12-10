@@ -81,6 +81,12 @@ def ideas_view():
     assert [v["name"] for v in views].count("Ideas") == 1, "Ideas appears more than once in views"
 
 
+@scenario("Parent rule is pinned in the contract")
+def parent_rule():
+    got = load_contract()["automation"].get("claim_parents")
+    assert got is False, "automation.claim_parents is %r, expected false" % got
+
+
 @scenario("Automation write set is pinned in the contract")
 def automation_writes():
     w = load_contract()["automation"]["writes"]

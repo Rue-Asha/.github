@@ -80,6 +80,17 @@ def issue_form_syntax():
         assert by["Acceptance"].get("placeholder", "").startswith("- [ ]"), "%s.yml Acceptance placeholder is not a checklist" % name
 
 
+@scenario("Every field has the same description in every form")
+def field_descriptions():
+    seen = {}
+    for name in FORMS:
+        for f in _textareas(_load(name)):
+            label, desc = f["attributes"]["label"], f["attributes"].get("description")
+            assert isinstance(desc, str) and desc.strip(), "%s.yml %s has no description" % (name, label)
+            assert seen.setdefault(label, desc) == desc, \
+                "%s.yml %s description %r differs from %r" % (name, label, desc, seen[label])
+
+
 @scenario("Untouched fields submit nothing")
 def untouched_fields():
     for name in FORMS:

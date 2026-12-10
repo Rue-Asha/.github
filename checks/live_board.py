@@ -12,6 +12,7 @@ fields(first: 50) { nodes {
 } }
 views(first: 20) { nodes {
   name layout filter
+  fields(first: 30) { nodes { ... on ProjectV2FieldCommon { name } } }
   verticalGroupByFields(first: 5) { nodes { ... on ProjectV2FieldCommon { name } } }
   groupByFields(first: 5) { nodes { ... on ProjectV2FieldCommon { name } } }
 } }
@@ -105,13 +106,26 @@ def views():
         assert grouped == [spec["group_by"]], "view %s columns by %s, expected %s; fix: view menu > Column field > %s" % (
             spec["name"], grouped, spec["group_by"], spec["group_by"])
         if spec.get("show"):
-            got = _filter_values(v["filter"])
+            extra = spec.get("extra_filter", "")
+            filt = v["filter"] or ""
+            got = _filter_values(filt[:-len(extra)].rstrip() if extra and filt.endswith(extra) else None)
             assert got is not None and sorted(got) == sorted(spec["show"]), \
-                "view %s filter is %r, expected status:%s; fix: set the filter in the view" % (
-                    spec["name"], v["filter"], ",".join('"%s"' % s if " " in s else s for s in spec["show"]))
+                "view %s filter is %r, expected status:%s %s; fix: set the filter in the view" % (
+                    spec["name"], v["filter"], ",".join('"%s"' % s if " " in s else s for s in spec["show"]), extra)
         else:
             assert not v["filter"], "view %s has filter %r, expected none; fix: clear the filter in the view" % (
                 spec["name"], v["filter"])
+
+
+@scenario("Board and desk show the contract fields")
+def visible_fields():
+    want = load_contract()["visible_fields"]
+    for v in _board()["views"]["nodes"]:
+        if v["name"] not in ("Board", "My desk"):
+            continue
+        got = [f["name"] for f in v["fields"]["nodes"]]
+        assert sorted(got) == sorted(want), "view %s shows %s, expected %s; fix: updateProjectV2View with configuration.visibleFieldIds" % (
+            v["name"], got, want)
 
 
 @scenario("The three workflows are enabled")

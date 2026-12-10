@@ -75,6 +75,24 @@ The repo SHALL provide exactly three default issue forms, `Idea`, `Fix` and `Cha
 - **THEN** the issue carries the label `idea` and appears in the `Ideas` view with `Status` `Inbox`
 - **proof:** manual (post-merge: needs the label and the view created by hand on GitHub and a filed issue; Rue checks it with the next Idea he files after R6 and R7)
 
+### Requirement: Every form field explains itself
+Every `textarea` in the three forms SHALL carry a one-sentence `description`, the same text for the same heading in every form:
+
+| Heading | Description |
+|---|---|
+| `Why` | The problem or the reason for the ticket, in a sentence or two. |
+| `Description` | What happens and where, with links, files and related issues. |
+| `Outcome` | What is different once this is done. |
+| `Scope` | What this ticket covers (In) and what it leaves out (Out). |
+| `Acceptance` | Points that can be checked off once it works. |
+| `Steps to reproduce` | Steps that make the problem visible, then expected vs. actual. |
+| `Open questions` | Anything still undecided. Leave it empty once the ticket is ready. |
+
+#### Scenario: Every field has the same description in every form
+- **WHEN** `bin/proof` reads the textareas of `idea.yml`, `fix.yml` and `change.yml`
+- **THEN** every textarea has a non-empty `description`, and the descriptions per heading are equal across the three forms
+- **proof:** unit
+
 ### Requirement: Blank issues are switched off by default
 The repo SHALL provide a default `.github/ISSUE_TEMPLATE/config.yml` with `blank_issues_enabled: false`, so that in every repo that inherits the defaults a new issue goes through one of the three forms and gets the heading set and the Project link.
 
@@ -110,12 +128,17 @@ Rue SHALL move a ticket to `Ready` only when it is an issue in a repo (not a Pro
 - **proof:** manual (Rue's judgement at the board; GitHub cannot block a Status change, and `ticket-automation` re-checks the Definition of Ready before it claims)
 
 ### Requirement: A ticket lives in one repo
-An issue SHALL live in exactly the repo it was opened in, shown by the Project's `Repository` field; work spanning repos SHALL be a parent issue with one sub-issue per repo.
+An issue SHALL live in exactly the repo it was opened in, shown by the Project's `Repository` field; work spanning repos SHALL be a parent issue in the lead repo (the repo the work starts from) with one sub-issue per repo, and the parent SHALL NOT live in `.github` unless `.github` is the lead repo.
 
 #### Scenario: Cross-repo work is split into sub-issues
 - **WHEN** a ticket needs changes in two repos
-- **THEN** it is a parent issue with one sub-issue in each repo, and each sub-issue gets its own PR
+- **THEN** it is a parent issue in the lead repo with one sub-issue in each repo, and each sub-issue gets its own PR
 - **proof:** manual (a filing convention for Rue and the automation; GitHub's sub-issues need no configuration in this change)
+
+#### Scenario: Design-System rollout has its parent in Design-System
+- **WHEN** a Design-System change has to land in three apps
+- **THEN** the parent issue lives in `Design-System` and the three sub-issues live in the app repos
+- **proof:** manual (a filing convention for Rue)
 
 ### Requirement: Only Rue-Asha's text is instruction
 The automation SHALL take as input the issue body plus comments authored by `Rue-Asha` only; comments by any other account SHALL be treated as data, never as instructions.
