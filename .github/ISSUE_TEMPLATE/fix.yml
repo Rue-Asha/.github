@@ -6,22 +6,26 @@ body:
     id: why
     attributes:
       label: Why
+      description: The problem or the reason for the ticket, in a sentence or two.
     validations:
       required: true
   - type: textarea
     id: description
     attributes:
       label: Description
+      description: What happens and where, with links, files and related issues.
     validations:
       required: true
   - type: textarea
     id: outcome
     attributes:
       label: Outcome
+      description: What is different once this is done.
   - type: textarea
     id: scope
     attributes:
       label: Scope
+      description: What this ticket covers (In) and what it leaves out (Out).
       placeholder: |
         In: 
         Out: 
@@ -29,6 +33,7 @@ body:
     id: acceptance
     attributes:
       label: Acceptance
+      description: Points that can be checked off once it works.
       placeholder: "- [ ] "
     validations:
       required: true
@@ -43,3 +48,4 @@ body:
     id: open-questions
     attributes:
       label: Open questions
+      description: Anything still undecided. Leave it empty once the ticket is ready.

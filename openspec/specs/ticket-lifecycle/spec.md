@@ -41,6 +41,19 @@ The automation SHALL pick up only tickets in a queue state, SHALL set a claim st
 - **THEN** it sets `Planning` (Track `feature` from `Ready`) or `In development` (every other case) before any branch, commit or comment
 - **proof:** manual (contract for `ticket-automation`: no code in this change claims tickets; that change's tests carry this scenario)
 
+### Requirement: A parent issue is a container, never worked
+An issue with sub-issues SHALL only group its sub-issues: Rue SHALL NOT move it to `Ready`, the automation SHALL NOT claim it in any state (`automation.claim_parents: false` in `contract.yml`), and it SHALL reach `Done` when Rue closes it.
+
+#### Scenario: Parent rule is pinned in the contract
+- **WHEN** `bin/proof` reads `automation.claim_parents` from `contract.yml`
+- **THEN** it is `false`
+- **proof:** unit
+
+#### Scenario: A parent in a queue state is skipped
+- **WHEN** the automation lists tickets and one in `Ready` has sub-issues
+- **THEN** it does not claim or touch that ticket, and still works its sub-issues
+- **proof:** manual (contract for `ticket-automation`: no code in this change selects tickets; that change's tests carry this scenario)
+
 ### Requirement: Features pass a plan gate, other tracks go straight to development
 A ticket in `Ready` with Track `feature` SHALL move through `Planning` → `Plan review` → `Approved` before `In development`; a ticket in `Ready` with Track `fix`, `tweak` or `chore` SHALL move to `In development` directly; review feedback SHALL come back as `Changes requested`, never as `Approved`.
 

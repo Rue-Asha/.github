@@ -17,9 +17,10 @@ status:
 fields:
   Track: [feature, tweak, fix, chore]
   Priority: [High, Medium, Low]
+visible_fields: [Title, Repository, Status, Track, Priority, Parent issue, Sub-issues progress, Linked pull requests, Assignees]
 views:
-  - {name: Board, layout: BOARD_LAYOUT, group_by: Status, filter: null}
-  - {name: My desk, layout: BOARD_LAYOUT, group_by: Status, show: [Inbox, Plan review, In review, Blocked]}
+  - {name: Board, layout: BOARD_LAYOUT, group_by: Status, slice_by: Repository, filter: null}
+  - {name: My desk, layout: BOARD_LAYOUT, group_by: Status, show: [Inbox, Plan review, In review, Blocked], extra_filter: "-label:idea"}
   - {name: Ideas, layout: TABLE_LAYOUT, filter: "is:issue label:idea -status:Done"}
 workflows:
   - {name: Item closed, target: Done}
@@ -41,6 +42,7 @@ app: rue-asha-agent
 trusted_author: Rue-Asha
 automation:
   writes: [Planning, In development, Plan review, In review, Blocked]
+  claim_parents: false
 conventions:
   branch: 'agent/{nr}-{slug}'
   change: '{nr}-{slug}'

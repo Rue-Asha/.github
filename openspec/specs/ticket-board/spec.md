@@ -38,12 +38,25 @@ The Project SHALL have a single-select field `Track` with exactly the options `f
 - **proof:** e2e
 
 ### Requirement: Board and desk views
-The Project SHALL have a view `Board` (board layout, columns by `Status`, all ten options) and a view `My desk` (board layout, columns by `Status`, filtered to the options where it is Rue's turn: `Inbox`, `Plan review`, `In review`, `Blocked`).
+The Project SHALL have a view `Board` (board layout, columns by `Status`, all ten options, sliced by `Repository`) and a view `My desk` (board layout, columns by `Status`, filtered to the options where it is Rue's turn: `Inbox`, `Plan review`, `In review`, `Blocked`, without Ideas, which have their own view: filter suffix `-label:idea`, `extra_filter` in `contract.yml`).
 
 #### Scenario: Both views exist with their layout and filter
 - **WHEN** the views of the Project are read through the GraphQL API
 - **THEN** a view `Board` with layout `BOARD_LAYOUT` groups its columns by `Status` and has no filter
-- **AND** a view `My desk` with layout `BOARD_LAYOUT` groups its columns by `Status` and its filter admits exactly `Inbox`, `Plan review`, `In review`, `Blocked`
+- **AND** a view `My desk` with layout `BOARD_LAYOUT` groups its columns by `Status` and its filter admits exactly `Inbox`, `Plan review`, `In review`, `Blocked`, followed by `-label:idea`
+- **proof:** e2e
+
+#### Scenario: Board is sliced by Repository
+- **WHEN** Rue opens the view `Board`
+- **THEN** the slice panel lists the repos and filters the board by the one picked
+- **proof:** manual (the API neither reads nor writes a view's slice field)
+
+### Requirement: Every view shows the repo and the ticket fields
+Every view SHALL show exactly the fields `Title`, `Repository`, `Status`, `Track`, `Priority`, `Parent issue`, `Sub-issues progress`, `Linked pull requests`, `Assignees`, recorded in `contract.yml` under `visible_fields`, so that a card or row names its repo and, for a sub-issue, its parent.
+
+#### Scenario: Board and desk show the contract fields
+- **WHEN** the visible fields of `Board` and `My desk` are read through the GraphQL API
+- **THEN** each shows exactly the fields in `visible_fields` from `contract.yml` (the API reads them back in field order, not display order, so the check compares sets)
 - **proof:** e2e
 
 ### Requirement: Built-in workflows keep Status in step with GitHub
