@@ -4,7 +4,7 @@
 TBD - created by archiving change ticket-system. Update Purpose after archive.
 ## Requirements
 ### Requirement: One heading set for every ticket
-Every ticket body SHALL use the same seven English `###` headings, in this order: `Why`, `Description`, `Outcome`, `Scope`, `Acceptance`, `Repro`, `Open questions`; content under them may be in any language, and a section counts as empty when it holds nothing or only `_No response_` (what GitHub writes for an empty optional form field).
+Every ticket body SHALL use the same seven English `###` headings, in this order: `Why`, `Description`, `Outcome`, `Scope`, `Acceptance`, `Steps to reproduce`, `Open questions`; content under them may be in any language, and a section counts as empty when it holds nothing or only `_No response_` (what GitHub writes for an empty optional form field).
 
 | Heading | Content |
 |---|---|
@@ -13,7 +13,7 @@ Every ticket body SHALL use the same seven English `###` headings, in this order
 | `### Outcome` | What is different afterwards |
 | `### Scope` | `In:` … / `Out:` … |
 | `### Acceptance` | Checkable points as a checklist |
-| `### Repro` | Steps, expected vs. actual (fixes) |
+| `### Steps to reproduce` | Steps that make the problem visible, then expected vs. actual (fixes) |
 | `### Open questions` | Must be empty to go Ready |
 
 #### Scenario: Every form renders the seven headings in order
@@ -27,7 +27,7 @@ The repo SHALL provide exactly three default issue forms, `Idea`, `Fix` and `Cha
 | Form | File | For | Required at creation | Label |
 |---|---|---|---|---|
 | Idea | `idea.yml` | capture quickly | title, `Why` | `idea` |
-| Fix | `fix.yml` | something is broken | `Why`, `Description`, `Repro`, `Acceptance` | none |
+| Fix | `fix.yml` | something is broken | `Why`, `Description`, `Steps to reproduce`, `Acceptance` | none |
 | Change | `change.yml` | feature / tweak / chore | `Why`, `Description`, `Outcome`, `Scope`, `Acceptance` | none |
 
 #### Scenario: Idea form requires only Why
@@ -35,9 +35,9 @@ The repo SHALL provide exactly three default issue forms, `Idea`, `Fix` and `Cha
 - **THEN** `Why` has `validations.required: true` and every other field is optional
 - **proof:** unit
 
-#### Scenario: Fix form requires Why, Description, Repro and Acceptance
+#### Scenario: Fix form requires Why, Description, Steps to reproduce and Acceptance
 - **WHEN** `bin/proof` reads `fix.yml`
-- **THEN** exactly `Why`, `Description`, `Repro`, `Acceptance` have `validations.required: true`
+- **THEN** exactly `Why`, `Description`, `Steps to reproduce`, `Acceptance` have `validations.required: true`
 - **proof:** unit
 
 #### Scenario: Change form requires Why, Description, Outcome, Scope and Acceptance
@@ -97,11 +97,11 @@ Every form SHALL carry `projects: ["Rue-Asha/<number>"]` with the Project number
 - **proof:** manual (post-merge: the forms are live only once `.github` is public with the forms on `main`, and the check files a public issue; post-merge checklist item, the issue is closed as not planned afterwards)
 
 ### Requirement: Definition of Ready
-Rue SHALL move a ticket to `Ready` only when it is an issue in a repo (not a Project draft), `Why`, `Description`, `Outcome`, `Scope` and `Acceptance` are filled (and `Repro` for Track `fix`), `Open questions` is empty, and `Track` is set; `README.md` SHALL state these four points.
+Rue SHALL move a ticket to `Ready` only when it is an issue in a repo (not a Project draft), `Why`, `Description`, `Outcome`, `Scope` and `Acceptance` are filled (and `Steps to reproduce` for Track `fix`), `Open questions` is empty, and `Track` is set; `README.md` SHALL state these four points.
 
 #### Scenario: Definition of Ready is documented where tickets are filed
 - **WHEN** `bin/proof` reads the "Definition of Ready" section of `README.md`
-- **THEN** it names the four points: issue not draft, the five sections (plus `Repro` for fixes), empty `Open questions`, `Track` set
+- **THEN** it names the four points: issue not draft, the five sections (plus `Steps to reproduce` for fixes), empty `Open questions`, `Track` set
 - **proof:** unit
 
 #### Scenario: A Project draft does not go Ready

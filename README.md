@@ -6,12 +6,12 @@ Checks: `bin/proof` (offline) and `bin/check-live` (read-only read-back of the l
 
 ## Filing a ticket
 
-Every in-scope repo offers three issue forms, all producing the same `###` headings (`Why`, `Description`, `Outcome`, `Scope`, `Acceptance`, `Repro`, `Open questions`) and adding the issue to the board:
+Every in-scope repo offers three issue forms, all producing the same `###` headings (`Why`, `Description`, `Outcome`, `Scope`, `Acceptance`, `Steps to reproduce`, `Open questions`) and adding the issue to the board:
 
 | Form | For | Required at creation |
 |---|---|---|
 | `Idea` | capture quickly | title, `Why` |
-| `Fix` | something is broken | `Why`, `Description`, `Repro`, `Acceptance` |
+| `Fix` | something is broken | `Why`, `Description`, `Steps to reproduce`, `Acceptance` |
 | `Change` | feature, tweak or chore | `Why`, `Description`, `Outcome`, `Scope`, `Acceptance` |
 
 - An Idea matures in place: edit the issue body later and fill the empty sections, there is no second ticket.
@@ -55,7 +55,7 @@ Releases and deploys are not Status options: an infra ticket is `Done` before it
 Rue moves a ticket to `Ready` only when all four hold:
 
 1. It is an issue in a repo, not a Project draft.
-2. `Why`, `Description`, `Outcome`, `Scope` and `Acceptance` are filled; `Repro` too for a fix.
+2. `Why`, `Description`, `Outcome`, `Scope` and `Acceptance` are filled; `Steps to reproduce` too for a fix.
 3. `Open questions` is empty.
 4. `Track` is set.
 
