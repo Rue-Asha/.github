@@ -19,10 +19,11 @@ Constraints that shape it:
 | Option | Works on a subscription? | Verdict |
 |---|---|---|
 | `anthropics/claude-code-action` + `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`) | Yes, documented for Pro/Max | Usable as a step, not as the orchestrator (D1) |
-| Unmodified `claude -p` with Rue's own login | Yes, draws from plan limits; a planned move to separate credit (announced 2026-05-13) is paused | **Chosen worker** (D2) |
+| Unmodified `claude -p` with Rue's own login | Yes, draws from plan limits; a planned move to separate credit (announced 2026-05-13) is paused | **Candidate worker** (D2) |
 | Claude Code cloud scheduled tasks (ex routines) | Yes, research preview, hourly caps | Ruled out: config lives at Anthropic, full lock-in |
 | OpenHands | No: SDK supports only ChatGPT subscription login; Claude OAuth in third-party harnesses is blocked server-side since 2026-01 | Ruled out |
-| Gemini CLI / `run-gemini-cli` | No: consumer login shut off 2026-06-18; action needs API key or Vertex | Ruled out, Gemini not wanted |
+| Gemini CLI / `run-gemini-cli` | No: consumer login shut off 2026-06-18; action needs API key or Vertex | Ruled out; Google points Pro users to the Antigravity CLI |
+| Unmodified Antigravity CLI `agy -p` with Rue's Google AI Pro login (added 2026-12-13) | Yes for Rue's own scripts, per Google staff on the developer forum (2026-10-07); later FAQ wording contradicts that. Headless runs reuse the credentials of one interactive login, kept in the system keyring. There is no token env var, and in a container the keyring is missing (antigravity-cli#1194, open) | **Candidate worker**, split open (D2) |
 | Copilot coding agent | Separate subscription, assign-to-Copilot trigger | Ruled out: ignores the Status contract |
 
 Policy wording (code.claude.com/docs/en/legal-and-compliance): subscription OAuth is "designed to
@@ -63,7 +64,7 @@ system knows which CLI sits behind it.
   - *Cloud scheduled tasks:* nothing to host, but config and runs live at Anthropic.
   - *OpenHands:* same layer as Claude Code (a harness), and can't use the subscription.
 
-### D2 — First worker: unmodified `claude -p` on Rue's Max subscription
+### D2 — First worker: unmodified `claude -p` on Rue's Max subscription (provisional)
 
 `run-worker` calls `claude -p` with the brief as prompt, `--output-format stream-json` as the
 run log, a model, a turn limit, and an outer `timeout`. Auth is `CLAUDE_CODE_OAUTH_TOKEN` from
@@ -74,6 +75,9 @@ run log, a model, a turn limit, and an outer `timeout`. Auth is `CLAUDE_CODE_OAU
 - **Risk:** the `-p` path is the one Anthropic already announced moving to separate credit.
   Fallback without touching the orchestrator: the monthly API credit included with Max, via an
   API key in the same adapter.
+- **Open:** Rue also has Google AI Pro, and `agy -p` fits behind the same adapter (same `-p`,
+  `--output-format stream-json`, `--dangerously-skip-permissions`). Which plan builds, which
+  reviews and which takes over on a limit is not decided yet (see Open Questions).
 
 ### D3 — Trigger: Actions workflow in a private repo, self-hosted runner on the homelab
 
@@ -162,7 +166,14 @@ What the skill has to guarantee:
   to the night?
 - **Morning report:** job summary, a comment per ticket, a push notification?
 - **Skill vs. brief:** how much the skill derives itself vs. what the orchestrator hands over (D7).
-- **Orchestrator language:** bash + `gh` + `jq`, or TypeScript.
+- **Orchestrator language:** bash + `gh` + `jq`, TypeScript, or Python like `bin/proof` here.
+- **Worker split (D2):** Claude Max only, or both plans. Ideas so far: Claude builds, Antigravity
+  reviews the PR with a different model and takes over when Claude hits its limit; or a split by
+  repo or Track. With two workers a limit would stop only that provider, not the whole run (D6).
+- **`agy` and the sandbox:** `agy` can't log in inside a container today, so it would run on the
+  runner host, next to the PAT (D5). One way out: two Actions jobs, a GitHub-hosted one that holds
+  the PAT (select, claim, verify, hand back) and a homelab one that only gets the App token and
+  the CLI logins.
 
 ### To verify
 
@@ -170,3 +181,30 @@ What the skill has to guarantee:
 - `claude -p` with `CLAUDE_CODE_OAUTH_TOKEN` works headless on the runner without an interactive
   login.
 - A self-hosted runner in a private repo can pass the App token for repos the App is installed on.
+- `agy -p` on the runner after one interactive login over SSH: does the login survive a reboot
+  without a desktop session (keyring daemon or a file fallback), how long does it last, and how
+  does a hit limit show up?
+
+### To investigate: what goes wrong when an agent runs alone
+
+Before the specs are written, go through the failure modes of unattended runs and decide for each
+one whether the orchestrator, the skill or the sandbox catches it. Collected so far:
+
+- Limit hit in the middle of a ticket (5-hour window or weekly cap): a half-pushed branch, how
+  the next run picks it up, and how much of the cap the night may use before Rue's daytime work
+  runs short.
+- Expired login: the OAuth token or the `agy` session runs out and every ticket fails the same way.
+- A run that hangs or loops, e.g. the same red proof over and over until the timeout.
+- Fake green: the agent weakens or skips tests, or opens the PR while proof is still red.
+- Scope drift: unrelated files, a huge diff, a dependency bump nobody asked for.
+- Prompt injection through code, dependencies, web pages or CI output. The trust filter only
+  covers ticket text.
+- Destructive commands with permissions skipped: files outside the workdir, force pushes, other
+  repos the App token reaches.
+- Secrets in the run log or the PR, since the stream-json log is kept as an artifact.
+- Rue editing the ticket or its Status while a run is working on it.
+- The same ticket failing every night: a retry cap, and when it goes to `Blocked` instead.
+- GitHub API outages (HTTP 503s on 2026-12-10), flaky proof, CI red for reasons outside the change.
+- A CLI update that changes flags or behaviour, so the CLI versions should be pinned.
+- Provider rule changes or an account ban: Anthropic changed its rules twice in 2026, and
+  Google's FAQ contradicts its own staff.
